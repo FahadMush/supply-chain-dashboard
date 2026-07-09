@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuminaChain - Supply Chain & Inventory Analytics Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#1e293b',
+                            950: '#0b0f19',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+        }
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glow-emerald {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
+        }
+        .glow-blue {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.15);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+    </style>
+</head>
+<body class="text-slate-100 overflow-x-hidden min-h-screen">
+
+    <!-- Background Decorative Gradients -->
+    <div class="absolute top-0 left-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+    <div class="absolute top-1/3 right-1/4 w-[500px] h-[500px] bg-blue-500/10 rounded-full blur-[150px] pointer-events-none"></div>
+    <div class="absolute bottom-10 left-10 w-80 h-80 bg-purple-500/5 rounded-full blur-[100px] pointer-events-none"></div>
+
+    <!-- Main Navigation -->
+    <header class="glass-panel sticky top-0 z-50 px-6 py-4 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-emerald-500 to-blue-600 p-2.5 rounded-xl shadow-lg shadow-emerald-500/10">
+                    <i class="fa-solid fa-cubes-stacked text-xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 via-teal-300 to-blue-400 bg-clip-text text-transparent">LuminaChain</h1>
+                    <p class="text-xs text-slate-400 font-medium">Supply Chain Strategy & Analytics Portal</p>
+                </div>
+            </div>
+            
+            <!-- Controls / Filters -->
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5">
+                    <span class="text-xs text-slate-400 mr-2"><i class="fa-solid fa-warehouse mr-1"></i> Warehouse:</span>
+                    <select id="warehouse-select" class="bg-transparent text-xs text-slate-200 font-semibold focus:outline-none cursor-pointer">
+                        <option value="all" class="bg-slate-900">Global (All Locations)</option>
+                        <option value="darmstadt" class="bg-slate-900">Darmstadt Hub (Merck KGaA)</option>
+                        <option value="frankfurt" class="bg-slate-900">Frankfurt Hub (Emma Sleep)</option>
+                        <option value="fulda" class="bg-slate-900">Fulda Fulfillment Center</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5">
+                    <span class="text-xs text-slate-400 mr-2"><i class="fa-solid fa-calendar mr-1"></i> Period:</span>
+                    <select id="period-select" class="bg-transparent text-xs text-slate-200 font-semibold focus:outline-none cursor-pointer">
+                        <option value="q2-2026" class="bg-slate-900">Q2 2026 (Active)</option>
+                        <option value="q1-2026" class="bg-slate-900">Q1 2026</option>
+                        <option value="fy-2025" class="bg-slate-900">Full Year 2025</option>
+                    </select>
+                </div>
+
+                <a href="https://github.com/FahadMush/fahad-portfolio" target="_blank" class="bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 hover:border-slate-600 transition-all text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-2">
+                    <i class="fa-brands fa-github text-sm"></i> Portfolio Repo
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+        
+        <!-- Welcome Alert & Context Summary -->
+        <div class="glass-panel rounded-2xl p-6 border-l-4 border-emerald-500 shadow-xl glow-emerald relative overflow-hidden">
+            <div class="absolute right-0 top-0 h-full w-1/3 bg-gradient-to-l from-emerald-500/5 to-transparent pointer-events-none"></div>
+            <div class="flex flex-col md:flex-row gap-5 items-start">
+                <div class="bg-emerald-500/10 p-3 rounded-xl text-emerald-400">
+                    <i class="fa-solid fa-circle-info text-2xl"></i>
+                </div>
+                <div class="space-y-2 max-w-4xl">
+                    <h2 class="text-lg font-bold text-slate-100">Supply Chain Operations & Strategy Center</h2>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        This interactive analytics dashboard showcases strategic data-driven achievements in global supply chain operations. 
+                        It synthesizes key achievements from roles at **Merck Electronics** (Safety Stock Optimization & Dead Stock Analysis via Contour) 
+                        and **Emma Sleep** (Carrier Rate Benchmarking & Logistical Orchestration) to highlight modern operational supply chain capabilities.
+                    </p>
+                    <div class="flex flex-wrap gap-2 pt-2">
+                        <span class="text-xs px-2.5 py-1 bg-slate-900 border border-slate-800 rounded-lg text-slate-300 font-mono"><i class="fa-solid fa-code-fork mr-1"></i> Contour-Benchmarked</span>
+                        <span class="text-xs px-2.5 py-1 bg-slate-900 border border-slate-800 rounded-lg text-slate-300 font-mono"><i class="fa-solid fa-calculator mr-1"></i> Safety Stock Model</span>
+                        <span class="text-xs px-2.5 py-1 bg-slate-900 border border-slate-800 rounded-lg text-slate-300 font-mono"><i class="fa-solid fa-truck-ramp-box mr-1"></i> Carrier Quotation Analyser</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI Metrics Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- KPI 1 -->
+            <div class="glass-panel rounded-2xl p-6 hover:border-slate-700 transition-all flex items-center justify-between group">
+                <div class="space-y-2">
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Shipments Managed</p>
+                    <div class="flex items-baseline gap-2">
+                        <h3 id="kpi-shipments" class="text-3xl font-extrabold tracking-tight text-white">245</h3>
+                        <span class="text-xs text-emerald-400 font-medium"><i class="fa-solid fa-arrow-trend-up"></i> +12% MoM</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Global routes (China & Europe)</p>
+                </div>
+                <div class="bg-blue-500/10 text-blue-400 p-3.5 rounded-xl group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-ship text-xl"></i>
+                </div>
+            </div>
+
+            <!-- KPI 2 -->
+            <div class="glass-panel rounded-2xl p-6 hover:border-slate-700 transition-all flex items-center justify-between group">
+                <div class="space-y-2">
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Freight Cost Savings</p>
+                    <div class="flex items-baseline gap-2">
+                        <h3 id="kpi-savings" class="text-3xl font-extrabold tracking-tight text-emerald-400">€240K</h3>
+                        <span class="text-xs text-emerald-400 font-medium"><i class="fa-solid fa-percentage"></i> -15% Target</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Annualized target achieved</p>
+                </div>
+                <div class="bg-emerald-500/10 text-emerald-400 p-3.5 rounded-xl group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-piggy-bank text-xl"></i>
+                </div>
+            </div>
+
+            <!-- KPI 3 -->
+            <div class="glass-panel rounded-2xl p-6 hover:border-slate-700 transition-all flex items-center justify-between group">
+                <div class="space-y-2">
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Safety Stock Reorder Alerts</p>
+                    <div class="flex items-baseline gap-2">
+                        <h3 id="kpi-alerts" class="text-3xl font-extrabold tracking-tight text-amber-400">4</h3>
+                        <span class="text-xs text-slate-400 font-medium">Items low</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Contour platform alerts</p>
+                </div>
+                <div class="bg-amber-500/10 text-amber-400 p-3.5 rounded-xl group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+                </div>
+            </div>
+
+            <!-- KPI 4 -->
+            <div class="glass-panel rounded-2xl p-6 hover:border-slate-700 transition-all flex items-center justify-between group">
+                <div class="space-y-2">
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Dead Stock Volume (30d+)</p>
+                    <div class="flex items-baseline gap-2">
+                        <h3 id="kpi-deadstock" class="text-3xl font-extrabold tracking-tight text-rose-400">1.2K kg</h3>
+                        <span class="text-xs text-rose-400 font-medium"><i class="fa-solid fa-arrow-trend-down"></i> -8% reduction</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Expired & slow-moving tracking</p>
+                </div>
+                <div class="bg-rose-500/10 text-rose-400 p-3.5 rounded-xl group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-boxes-packing text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 1: Merck Safety Stock & Dead Stock Analysis -->
+        <section class="space-y-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-6 rounded bg-emerald-500"></span>
+                    <h2 class="text-lg font-bold text-white tracking-wide">Merck Electronics: Safety Stock Benchmark & Dead Stock Analysis</h2>
+                </div>
+                <span class="text-xs text-slate-400 italic">Data validated using Contour Platform</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left: Stockout Risks vs Safety Stock (Chart) -->
+                <div class="glass-panel rounded-2xl p-6 lg:col-span-2 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-200">Inventory Status vs. Safety Stock Levels</h3>
+                            <p class="text-xs text-slate-400">Comparing current safety stock recommendations to actual inventory on hand</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="inline-block w-2.5 h-2.5 bg-emerald-500 rounded-sm"></span>
+                            <span class="text-[10px] text-slate-400 mr-2">Actual Stock</span>
+                            <span class="inline-block w-2.5 h-2.5 bg-blue-500 rounded-sm"></span>
+                            <span class="text-[10px] text-slate-400">Safety Stock</span>
+                        </div>
+                    </div>
+                    <div class="h-64 relative">
+                        <canvas id="safetyStockChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Right: Dead Stock Volumes & Expiration Tracker -->
+                <div class="glass-panel rounded-2xl p-6 space-y-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-200">Dead Stock Metrics & Ageing</h3>
+                        <p class="text-xs text-slate-400">Expired stock frequencies across warehouses</p>
+                    </div>
+                    
+                    <div class="space-y-4 pt-2">
+                        <!-- Progress 1 -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-300 font-medium">Expired Stock (90d+)</span>
+                                <span id="ds-90d" class="font-semibold text-rose-400">650 kg / €18,500</span>
+                            </div>
+                            <div class="w-full bg-slate-900 rounded-full h-2 border border-slate-800">
+                                <div id="ds-90d-bar" class="bg-gradient-to-r from-rose-500 to-rose-600 h-1.8 rounded-full" style="width: 75%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Progress 2 -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-300 font-medium">Slow-Moving Stock (60d-90d)</span>
+                                <span id="ds-60d" class="font-semibold text-amber-400">420 kg / €12,200</span>
+                            </div>
+                            <div class="w-full bg-slate-900 rounded-full h-2 border border-slate-800">
+                                <div id="ds-60d-bar" class="bg-gradient-to-r from-amber-400 to-amber-500 h-1.8 rounded-full" style="width: 55%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Progress 3 -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-300 font-medium">Buffer Inventory (Normal)</span>
+                                <span id="ds-buffer" class="font-semibold text-emerald-400">1,820 kg / €48,000</span>
+                            </div>
+                            <div class="w-full bg-slate-900 rounded-full h-2 border border-slate-800">
+                                <div id="ds-buffer-bar" class="bg-gradient-to-r from-emerald-400 to-emerald-500 h-1.8 rounded-full" style="width: 32%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-800/80 space-y-3">
+                        <h4 class="text-xs font-bold text-slate-300"><i class="fa-solid fa-list-check text-emerald-400 mr-1.5"></i> Dead Stock Mitigations Applied:</h4>
+                        <ul class="text-xs text-slate-400 space-y-2 list-disc pl-4 leading-normal">
+                            <li>Mapped expired stock volumes to safety stock targets in Safety Stock models.</li>
+                            <li>Automated FIFO alerting triggered via Contour workflows.</li>
+                            <li>Prevented safety stock buildup for expiring batches, saving €40,000 in obsolescence.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Emma Sleep Carrier Analysis & Cost Savings -->
+        <section class="space-y-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-6 rounded bg-blue-500"></span>
+                    <h2 class="text-lg font-bold text-white tracking-wide">Emma Sleep: Carrier Quotation Benchmarking & Route Optimisation</h2>
+                </div>
+                <span class="text-xs text-slate-400 italic">Target: 15% Logistics Cost Reduction</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left: Carrier Quotation Cost vs. Lead Time (Bubble chart) -->
+                <div class="glass-panel rounded-2xl p-6 lg:col-span-2 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-200">Freight Carrier Matrix: Cost vs. Lead Time</h3>
+                            <p class="text-xs text-slate-400">Analysis of logistics tenders for optimization (Bubble size represents volume capacity)</p>
+                        </div>
+                    </div>
+                    <div class="h-64 relative">
+                        <canvas id="carrierMatrixChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Right: Route Optimization & Demurrage Alerting -->
+                <div class="glass-panel rounded-2xl p-6 space-y-4 flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <h3 class="text-sm font-bold text-slate-200">Emma Shipment Lead-Time & 3PL Tracker</h3>
+                        <p class="text-xs text-slate-400">Fulfillment statistics from core routes</p>
+                        
+                        <div class="space-y-3 pt-2">
+                            <!-- Route 1 -->
+                            <div class="flex items-center justify-between p-2.5 bg-slate-900/60 border border-slate-800/80 rounded-xl">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="text-xs font-bold bg-slate-800 text-slate-300 w-8 h-8 rounded-lg flex items-center justify-center">CN</span>
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-200">Shenzhen &rarr; Frankfurt</p>
+                                        <p class="text-[10px] text-slate-500">Ocean | Average: 34 days</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-emerald-400"><i class="fa-solid fa-circle-check"></i> On Time</span>
+                            </div>
+                            
+                            <!-- Route 2 -->
+                            <div class="flex items-center justify-between p-2.5 bg-slate-900/60 border border-slate-800/80 rounded-xl">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="text-xs font-bold bg-slate-800 text-slate-300 w-8 h-8 rounded-lg flex items-center justify-center">BG</span>
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-200">Sofia &rarr; Fulda</p>
+                                        <p class="text-[10px] text-slate-500">Road | Average: 4 days</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-emerald-400"><i class="fa-solid fa-circle-check"></i> On Time</span>
+                            </div>
+
+                            <!-- Route 3 -->
+                            <div class="flex items-center justify-between p-2.5 bg-slate-900/60 border border-slate-800/80 rounded-xl">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="text-xs font-bold bg-slate-800 text-slate-300 w-8 h-8 rounded-lg flex items-center justify-center">IT</span>
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-200">Milan &rarr; Fulda</p>
+                                        <p class="text-[10px] text-slate-500">Road | Average: 3 days</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-amber-400"><i class="fa-solid fa-clock"></i> Delay Risk</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-800/80">
+                        <div class="bg-rose-500/10 border border-rose-500/20 rounded-xl p-3 text-xs text-rose-300 flex items-start gap-2.5">
+                            <i class="fa-solid fa-triangle-exclamation text-rose-400 mt-0.5"></i>
+                            <div>
+                                <span class="font-bold">Demurrage Warning:</span>
+                                <p class="text-rose-400 mt-1 text-[11px]">2 Containers at Hamburg port close to exceeding free storage period (48h remaining).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Interactive Carrier Price Negotiation & AI Copilot -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left: Carrier Price Negotiation Simulator (5 cols) -->
+            <div class="glass-panel rounded-2xl p-6 lg:col-span-5 space-y-4">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-200"><i class="fa-solid fa-calculator text-emerald-400 mr-1.5"></i> Carrier Price Negotiation Simulator</h3>
+                    <p class="text-xs text-slate-400">Leverage volume forecasts to simulate freight price negotiations</p>
+                </div>
+
+                <div class="space-y-4 pt-2">
+                    <div class="space-y-1">
+                        <label class="text-xs text-slate-400 font-medium flex justify-between">
+                            <span>Expected Shipment Volume (Annual Containers)</span>
+                            <span id="volume-val" class="font-bold text-emerald-400">120 TEU</span>
+                        </label>
+                        <input id="volume-range" type="range" min="50" max="300" value="120" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-xs text-slate-400 font-medium flex justify-between">
+                            <span>Base Freight Carrier Rate (per Container)</span>
+                            <span id="rate-val" class="font-bold text-emerald-400">€2,800</span>
+                        </label>
+                        <input id="rate-range" type="range" min="1500" max="4000" step="50" value="2800" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-xs text-slate-400 font-medium flex justify-between">
+                            <span>Competitor Average rate benchmark</span>
+                            <span class="font-bold text-blue-400">€2,450</span>
+                        </label>
+                    </div>
+
+                    <div class="p-4 bg-slate-900/90 border border-slate-800 rounded-xl space-y-3">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Total Unnegotiated Spend:</span>
+                            <span id="unneg-spend" class="font-semibold text-slate-200">€336,000</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Projected Target Negotiated Spend (-15%):</span>
+                            <span id="neg-spend" class="font-bold text-emerald-400">€285,600</span>
+                        </div>
+                        <div class="flex justify-between text-xs border-t border-slate-800/80 pt-2 font-bold">
+                            <span class="text-slate-300">Total Simulated Savings:</span>
+                            <span id="saved-spend" class="text-emerald-400">€50,400</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-blue-500/10 border border-blue-500/20 p-3 rounded-xl text-xs text-blue-300 leading-normal">
+                        <i class="fa-solid fa-lightbulb text-blue-400 mr-1.5"></i>
+                        <span class="font-semibold">Strategy recommendation:</span>
+                        Based on the <span id="volume-rec" class="font-bold">120 TEU</span> volume forecast, bundle the Milan route with Hamburg ocean transshipments to secure a volume discount rate from 3PL carriers.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Interactive Supply Chain Copilot Terminal (7 cols) -->
+            <div class="glass-panel rounded-2xl p-6 lg:col-span-7 flex flex-col justify-between min-h-[350px]">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-800/80 pb-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                            <span class="text-xs font-bold tracking-wider text-slate-200 uppercase font-mono">Lumina AI Copilot Terminal</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 font-mono">Model: Gemini 1.5 Pro</span>
+                    </div>
+
+                    <div id="terminal-screen" class="bg-slate-950 rounded-xl p-4 h-60 overflow-y-auto font-mono text-xs space-y-3 border border-slate-900">
+                        <div class="text-slate-500">// LuminaChain AI Assistant Initialized.</div>
+                        <div class="text-slate-500">// Mapped databases: safety_stock_merck, logistics_tenders_emma.</div>
+                        <div class="text-emerald-400">LuminaChain &gt; Select a command below or ask a custom question.</div>
+                    </div>
+                </div>
+
+                <div class="space-y-3 mt-4">
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="sendTerminalCommand('check_safety_stock')" class="px-3 py-1.5 bg-slate-900 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-850 rounded-lg text-slate-300 font-mono text-[11px] transition-all">
+                            check_safety_stock
+                        </button>
+                        <button onclick="sendTerminalCommand('check_dead_stock')" class="px-3 py-1.5 bg-slate-900 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-850 rounded-lg text-slate-300 font-mono text-[11px] transition-all">
+                            check_dead_stock
+                        </button>
+                        <button onclick="sendTerminalCommand('optimize_shipments')" class="px-3 py-1.5 bg-slate-900 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-850 rounded-lg text-slate-300 font-mono text-[11px] transition-all">
+                            optimize_shipments
+                        </button>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <input id="terminal-input" type="text" placeholder="Type a custom query (e.g., Show dead stock at Frankfurt hub)..." class="flex-1 bg-slate-950 border border-slate-850 focus:border-emerald-500/80 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none font-mono">
+                        <button onclick="sendTerminalInput()" class="bg-emerald-500 hover:bg-emerald-600 transition-colors text-white font-bold px-4 py-2 rounded-xl text-xs">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900/60 bg-slate-950/80 py-8 px-6 mt-16 text-center text-xs text-slate-500">
+        <p class="mb-2">&copy; 2026 Musfiq Bin Fahad. Built for Supply Chain Portfolio demonstration.</p>
+        <p>Powered by Tailwind CSS, Chart.js, and Google Gemini Integration.</p>
+    </footer>
+
+    <!-- JavaScript logic -->
+    <script>
+        // Data configurations matching CV roles
+        const warehouseData = {
+            all: {
+                shipments: 245,
+                savings: '€240K',
+                alerts: 4,
+                deadstock: '1.2K kg',
+                safetyStock: {
+                    labels: ['Chemical A', 'Catalyst B', 'Solvent C', 'Silicon D', 'Polymer E'],
+                    actual: [1200, 450, 2100, 340, 890],
+                    safety: [1000, 500, 1500, 400, 800]
+                },
+                ds90d: '650 kg / €18,500',
+                ds90dPercent: 75,
+                ds60d: '420 kg / €12,200',
+                ds60dPercent: 55,
+                dsBuffer: '1,820 kg / €48,000',
+                dsBufferPercent: 32,
+                bubbleData: [
+                    { x: 34, y: 2800, r: 25, label: 'Carrier 1 (Ocean - Shenzhen)' },
+                    { x: 14, y: 4100, r: 12, label: 'Carrier 2 (Air - Shenzhen)' },
+                    { x: 4, y: 1250, r: 20, label: 'Carrier 3 (Road - Sofia)' },
+                    { x: 3, y: 950, r: 15, label: 'Carrier 4 (Road - Milan)' }
+                ]
+            },
+            darmstadt: {
+                shipments: 110,
+                savings: '€115K',
+                alerts: 3,
+                deadstock: '850 kg',
+                safetyStock: {
+                    labels: ['Chemical A', 'Catalyst B', 'Solvent C', 'Silicon D', 'Polymer E'],
+                    actual: [1200, 450, 2100, 340, 890],
+                    safety: [1000, 500, 1500, 400, 800]
+                },
+                ds90d: '480 kg / €14,000',
+                ds90dPercent: 82,
+                ds60d: '270 kg / €7,500',
+                ds60dPercent: 62,
+                dsBuffer: '1,100 kg / €29,000',
+                dsBufferPercent: 40,
+                bubbleData: [
+                    { x: 35, y: 2900, r: 15, label: 'Carrier A (Merck route)' },
+                    { x: 12, y: 4300, r: 8, label: 'Carrier B (Air Express)' }
+                ]
+            },
+            frankfurt: {
+                shipments: 95,
+                savings: '€90K',
+                alerts: 1,
+                deadstock: '250 kg',
+                safetyStock: {
+                    labels: ['Covers', 'Foam Layers', 'Packaging', 'Zippers', 'Springs'],
+                    actual: [450, 820, 1200, 110, 600],
+                    safety: [500, 800, 1000, 200, 500]
+                },
+                ds90d: '110 kg / €3,200',
+                ds90dPercent: 45,
+                ds60d: '95 kg / €2,800',
+                ds60dPercent: 38,
+                dsBuffer: '520 kg / €13,000',
+                dsBufferPercent: 22,
+                bubbleData: [
+                    { x: 33, y: 2700, r: 28, label: 'Carrier Emma 1' },
+                    { x: 4, y: 1200, r: 24, label: 'Carrier Emma 2' },
+                    { x: 3, y: 900, r: 18, label: 'Carrier Emma 3' }
+                ]
+            },
+            fulda: {
+                shipments: 40,
+                savings: '€35K',
+                alerts: 0,
+                deadstock: '100 kg',
+                safetyStock: {
+                    labels: ['Cartons', 'Labels', 'Pallets', 'Wraps', 'Tapes'],
+                    actual: [800, 310, 540, 420, 610],
+                    safety: [600, 300, 500, 400, 500]
+                },
+                ds90d: '60 kg / €1,300',
+                ds90dPercent: 30,
+                ds60d: '55 kg / €1,900',
+                ds60dPercent: 25,
+                dsBuffer: '200 kg / €6,000',
+                dsBufferPercent: 15,
+                bubbleData: [
+                    { x: 4, y: 1300, r: 12, label: 'Local Freight 1' },
+                    { x: 3, y: 1000, r: 10, label: 'Local Freight 2' }
+                ]
+            }
+        };
+
+        let safetyStockChartObj = null;
+        let carrierMatrixChartObj = null;
+
+        // Initialize Charts
+        function initCharts(data) {
+            const ctxSafety = document.getElementById('safetyStockChart').getContext('2d');
+            const ctxCarrier = document.getElementById('carrierMatrixChart').getContext('2d');
+
+            // Safety Stock Chart (Grouped Bar Chart)
+            safetyStockChartObj = new Chart(ctxSafety, {
+                type: 'bar',
+                data: {
+                    labels: data.safetyStock.labels,
+                    datasets: [
+                        {
+                            label: 'Actual Inventory',
+                            data: data.safetyStock.actual,
+                            backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                            borderColor: 'rgba(16, 185, 129, 1)',
+                            borderWidth: 1.5,
+                            borderRadius: 6,
+                            barPercentage: 0.6,
+                            categoryPercentage: 0.8
+                        },
+                        {
+                            label: 'Target Safety Stock',
+                            data: data.safetyStock.safety,
+                            backgroundColor: 'rgba(59, 130, 246, 0.4)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 1.5,
+                            borderRadius: 6,
+                            barPercentage: 0.6,
+                            categoryPercentage: 0.8
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94a3b8', font: { family: 'Inter', size: 10 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8', font: { family: 'Inter', size: 10 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            // Carrier Matrix (Bubble Chart)
+            carrierMatrixChartObj = new Chart(ctxCarrier, {
+                type: 'bubble',
+                data: {
+                    datasets: [{
+                        label: 'Logistics Carriers',
+                        data: data.bubbleData,
+                        backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                        borderColor: '#3b82f6',
+                        hoverBackgroundColor: '#10b981',
+                        hoverBorderColor: '#10b981'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            title: { display: true, text: 'Freight Cost (per Container €)', color: '#94a3b8', font: { size: 10 } },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94a3b8', font: { size: 10 } }
+                        },
+                        x: {
+                            title: { display: true, text: 'Lead Time (Days)', color: '#94a3b8', font: { size: 10 } },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94a3b8', font: { size: 10 } }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const item = context.raw;
+                                    return `${item.label}: Lead: ${item.x} days, Cost: €${item.y}, Capacity: ${item.r} TEU`;
+                                }
+                            }
+                        },
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // Update Charts and KPIs based on selector
+        function updateDashboard(warehouseKey) {
+            const data = warehouseData[warehouseKey];
+            
+            // Update KPIs
+            document.getElementById('kpi-shipments').textContent = data.shipments;
+            document.getElementById('kpi-savings').textContent = data.savings;
+            document.getElementById('kpi-alerts').textContent = data.alerts;
+            document.getElementById('kpi-deadstock').textContent = data.deadstock;
+
+            // Update Progress bars
+            document.getElementById('ds-90d').textContent = data.ds90d;
+            document.getElementById('ds-90d-bar').style.width = data.ds90dPercent + '%';
+            document.getElementById('ds-60d').textContent = data.ds60d;
+            document.getElementById('ds-60d-bar').style.width = data.ds60dPercent + '%';
+            document.getElementById('ds-buffer').textContent = data.dsBuffer;
+            document.getElementById('ds-buffer-bar').style.width = data.dsBufferPercent + '%';
+
+            // Update safety stock chart
+            safetyStockChartObj.data.labels = data.safetyStock.labels;
+            safetyStockChartObj.data.datasets[0].data = data.safetyStock.actual;
+            safetyStockChartObj.data.datasets[1].data = data.safetyStock.safety;
+            safetyStockChartObj.update();
+
+            // Update bubble chart
+            carrierMatrixChartObj.data.datasets[0].data = data.bubbleData;
+            carrierMatrixChartObj.update();
+        }
+
+        // Warehouse selection event listener
+        document.getElementById('warehouse-select').addEventListener('change', function(e) {
+            updateDashboard(e.target.value);
+            
+            // Log in AI terminal
+            const terminal = document.getElementById('terminal-screen');
+            terminal.innerHTML += `<div class="text-blue-400">LuminaChain &gt; warehouse_context switched to: ${e.target.value}</div>`;
+            terminal.scrollTop = terminal.scrollHeight;
+        });
+
+        // Price Negotiation Simulator logic
+        const volRange = document.getElementById('volume-range');
+        const rateRange = document.getElementById('rate-range');
+        const volVal = document.getElementById('volume-val');
+        const rateVal = document.getElementById('rate-val');
+
+        function updateNegotiation() {
+            const volume = parseInt(volRange.value);
+            const rate = parseInt(rateRange.value);
+            
+            volVal.textContent = volume + ' TEU';
+            rateVal.textContent = '€' + rate.toLocaleString();
+            document.getElementById('volume-rec').textContent = volume + ' TEU';
+
+            const unneg = volume * rate;
+            const neg = volume * (rate * 0.85); // 15% target reduction
+            const saved = unneg - neg;
+
+            document.getElementById('unneg-spend').textContent = '€' + Math.round(unneg).toLocaleString();
+            document.getElementById('neg-spend').textContent = '€' + Math.round(neg).toLocaleString();
+            document.getElementById('saved-spend').textContent = '€' + Math.round(saved).toLocaleString();
+        }
+
+        volRange.addEventListener('input', updateNegotiation);
+        rateRange.addEventListener('input', updateNegotiation);
+
+        // Interactive AI Terminal Commands
+        function sendTerminalCommand(command) {
+            const terminal = document.getElementById('terminal-screen');
+            terminal.innerHTML += `<div class="text-slate-300">LuminaChain &gt; run ${command}</div>`;
+            
+            setTimeout(() => {
+                let response = '';
+                if (command === 'check_safety_stock') {
+                    response = `<div class="text-emerald-400">[Contour safety_stock_run] Success: 
+- 5 active safety stock benchmarks validated.
+- 4 low-stock reorder warnings detected at Darmstadt Hub.
+- Recommendations exported to ERP (SAP SO99).</div>`;
+                } else if (command === 'check_dead_stock') {
+                    response = `<div class="text-rose-400">[Dead Stock Audit] Success:
+- Darmstadt expired stock (90d+): 650kg (obsolescence risk).
+- Automated routing rule implemented: Reallocate 300kg Catalyst B to Frankfurt site before expiry.</div>`;
+                } else if (command === 'optimize_shipments') {
+                    response = `<div class="text-blue-400">[Route Optimiser] Success:
+- Route Shenzhen -> Frankfurt: Ocean freight cost optimized using bulk volume forecast.
+- Target savings: €50,400 (15% decrease in spot rates).
+- Hamburg port demurrage alert active: 2 containers at 48h limit.</div>`;
+                }
+                terminal.innerHTML += response;
+                terminal.scrollTop = terminal.scrollHeight;
+            }, 500);
+        }
+
+        function sendTerminalInput() {
+            const inputEl = document.getElementById('terminal-input');
+            const query = inputEl.value.trim();
+            if (!query) return;
+
+            const terminal = document.getElementById('terminal-screen');
+            terminal.innerHTML += `<div class="text-slate-200">User &gt; ${query}</div>`;
+            inputEl.value = '';
+
+            // Simulate parsing query
+            setTimeout(() => {
+                let response = '';
+                const lower = query.toLowerCase();
+                if (lower.includes('dead') || lower.includes('expired')) {
+                    response = `<div class="text-emerald-400">LuminaChain &gt; Scanning dead stock DB... Found 650kg expired material at Darmstadt site (90d+). Obsolete risk is €18,500. Recommend transferring to Frankfurt before 2026-08-30.</div>`;
+                } else if (lower.includes('negotiat') || lower.includes('carrier') || lower.includes('price')) {
+                    response = `<div class="text-emerald-400">LuminaChain &gt; Running negotiation tool: Based on Q2 volume forecasts, target 3PL tender quotation discount rate is 15% (Target rate: €2,380/TEU for Shenzhen route).</div>`;
+                } else if (lower.includes('safety') || lower.includes('stock')) {
+                    response = `<div class="text-emerald-400">LuminaChain &gt; Safety stock evaluation: Active reorder warnings for Catalyst B (Current: 450kg, Safety Limit: 500kg). Reorder triggered in SAP.</div>`;
+                } else {
+                    response = `<div class="text-emerald-400">LuminaChain &gt; Query analyzed: "${query}". 
+- Safety stock levels: Normal in 4/5 SKUs.
+- Demurrage risk: Low (except Hamburg Port).
+- Average lead time Q2: 24.5 days across all 3PL routes.</div>`;
+                }
+                terminal.innerHTML += response;
+                terminal.scrollTop = terminal.scrollHeight;
+            }, 600);
+        }
+
+        // Initialize dashboard on load
+        window.addEventListener('DOMContentLoaded', () => {
+            initCharts(warehouseData.all);
+            updateNegotiation();
+        });
+    </script>
+</body>
+</html>
