@@ -4,13 +4,13 @@
 
 An interactive, high-fidelity supply chain strategy and inventory optimization dashboard designed to address complex logistics and warehouse challenges. It benchmarks safety stock thresholds, analyzes expired/dead stock volumes, and evaluates freight carrier tenders to optimize logistical costs and reduce demurrage risks.
 
-This dashboard is a reflection of data-driven achievements in supply chain roles at **Merck Electronics** (Safety Stock Optimization & Dead Stock Analysis) and **Emma Sleep** (Carrier Rate Benchmarking & Logistical Orchestration).
+This dashboard is a reflection of data-driven achievements in supply chain roles at **Apex Electronics** (Safety Stock Optimization & Dead Stock Analysis) and **NovaComfort Logistics** (Carrier Rate Benchmarking & Logistical Orchestration).
 
 ## Key Features
 
 1. **Inventory Strategy & Safety Stock Benchmarking**
    - Visualizes current safety stock limits vs. actual inventory on hand across warehouses.
-   - Highlights reorder alerts based on safety thresholds (inspired by Merck Electronics' Contour Platform benchmarking).
+   - Highlights reorder alerts based on safety thresholds (inspired by Apex Electronics' Contour Platform benchmarking).
 
 2. **Dead Stock Ageing & Obsolescence Risk Tracker**
    - Monitors dead stock (90d+) and slow-moving stock (60d-90d) volumes and ageing.
@@ -18,7 +18,7 @@ This dashboard is a reflection of data-driven achievements in supply chain roles
 
 3. **Carrier Quotation & Lead-Time Matrix**
    - Maps freight carriers' quotation rates against their transit lead times.
-   - Features volume bubble sizes to visually identify optimal 3PL partners for logistics tenders (inspired by Emma Sleep's strategic cost reductions).
+   - Features volume bubble sizes to visually identify optimal 3PL partners for logistics tenders (inspired by NovaComfort Logistics' strategic cost reductions).
 
 4. **Freight Price Negotiation Simulator**
    - Interactive sliding controls allow logistics managers to input projected shipment volumes and base carrier rates to calculate simulated cost savings.
